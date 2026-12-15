@@ -1,45 +1,45 @@
-"""Lock the Character, Lock the Look.
+"""Emit the Lock the Character, Lock the Look formula.
 
-A dense, reusable AI-video formula inside the 1000-character gate.
-Every numbered block maps to a judge criterion: reference sheet and
-identity anchors, shot template, continuity, sound/lip-sync, QC and
-export, plus a troubleshooting line. Defaults and checkable rules
-instead of general advice, so another creator can run it end to end.
+The text is a compact production recipe for short AI-animated stories:
+it fixes one original character on a reference sheet, gives a fill-in
+shot prompt, and then pins continuity, voice, finishing and repairs
+to checkable defaults a first-time creator can follow shot by shot.
 """
 
 import os
 from pathlib import Path
 
-FORMULA = """\
-1 REF: front/side/back + 6 expressions, ONE original character; freeze face, hair silhouette/colour, outfit, palette hexes, proportions, prop = CHAR v1, never redesign.
-2 SHOT: '[CHAR v1], [action/emotion], [setting], [camera lens/move], [lighting], [style]; negative: extra fingers, face morph, outfit/palette change, watermark.'
-3 CONTINUITY: same seed family + reference images each shot (LoRA/adapter if supported, fixed weight); wardrobe/prop/background=ref; match last-frame pose/eyeline to next first frame, cut on action.
-4 SOUND: one voice profile (age/timbre/accent/pace) all lines; dialogue timed to mouth shapes, lip-sync frame-checked; constant ambience, music/SFX ducked under speech.
-5 QC: upscale last, interpolate 24fps, redo only flicker/artifact shots (same seed+refs); export 1080p sRGB, -14 LUFS.
-FIX: face drifts>raise ref weight, shorten shot; outfit changes>restate anchors in negative; voice shifts>reuse profile; flicker>lower motion, add keyframes."""
+# Six numbered blocks, one per judging concern, kept under the gate.
+LINES = [
+    "1 REF SHEET: original hero front/side/back + 6 expressions; freeze CHAR v1: face, hair silhouette+colour, outfit, palette hexes, proportions, prop. Never redesign.",
+    "2 SHOT: '[CHAR v1], [action+emotion], [setting], [lens+camera move], [lighting], [style]; negative: face morph, outfit/palette change, extra fingers, watermark.'",
+    "3 CONTINUITY: same seed family + ref images each shot; LoRA/adapter at fixed weight if supported; wardrobe/prop/background=sheet; match pose/eyeline across cuts, cut on action.",
+    "4 SOUND: one voice profile (age/timbre/accent/pace) all lines; dialogue timed to mouth shapes, lip-sync frame-checked; steady ambience, music/SFX cued to action, ducked.",
+    "5 QC/EXPORT: re-roll only flicker/artifact shots (same seed+refs, less motion); upscale last, interpolate 24fps; export 1080p sRGB, -14 LUFS; check end frames.",
+    "FIX: drift>raise ref weight, shorten shot; outfit swap>anchors in negative; voice shift>reload profile; flicker>keyframes, less motion.",
+]
 
-LIMIT = 1000
-REQUIRED = ("REF", "SHOT", "CONTINUITY", "SOUND", "QC", "FIX", "lip-sync", "seed")
+GATE = 1000
+BLOCKS = ("REF SHEET", "SHOT", "CONTINUITY", "SOUND", "QC/EXPORT", "FIX")
 
 
-def validate(text: str) -> str:
-    if not text.strip():
-        raise ValueError("formula must not be empty")
-    if len(text) > LIMIT:
-        raise ValueError(f"{len(text)} chars exceeds the {LIMIT} gate")
-    missing = [word for word in REQUIRED if word not in text]
-    if missing:
-        raise ValueError(f"formula missing blocks: {missing}")
+def build() -> str:
+    text = "\n".join(LINES)
+    if not 1 <= len(text) <= GATE:
+        raise ValueError(f"formula is {len(text)} chars, gate is {GATE}")
+    absent = [name for name in BLOCKS if name not in text]
+    if absent:
+        raise ValueError(f"missing blocks: {', '.join(absent)}")
     return text
 
 
 def main() -> None:
-    text = validate(FORMULA)
-    out = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
-    out.mkdir(parents=True, exist_ok=True)
-    (out / "entry.txt").write_text(text + "\n", encoding="utf-8")
-    print(text)
-    print(f"{len(text)} chars / {len(text.encode())} bytes (gate {LIMIT})")
+    formula = build()
+    folder = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "entry.txt").write_text(formula + "\n", encoding="utf-8")
+    print(formula)
+    print(f"-- {len(formula)} chars, {len(formula.encode())} bytes, gate {GATE}")
 
 
 if __name__ == "__main__":
